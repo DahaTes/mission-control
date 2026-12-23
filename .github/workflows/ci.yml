@@ -1,13 +1,14 @@
-name: Mission Control
+Pname: Mission Control
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: "pages-${{ github.ref }}"
@@ -15,6 +16,7 @@ concurrency:
 
 jobs:
   verify:
+    if: github.event_name != 'pull_request' || github.event.pull_request.closed == false
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
@@ -34,28 +36,43 @@ jobs:
             artifacts/
             site/
 
-  deploy:
-    needs: verify
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  release-and-deploy:
+    if: >
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.closed == true &&
+      github.event.pull_request.merged == true &&
+      startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-24.04
     permissions:
+      contents: write
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Download verified site
-        uses: actions/download-artifact@v4
-        with:
-          name: mission-report
-          path: release
-      - name: Configure GitHub Pages
+      - name: Checkout code
+        uses: actions/checkout@v6
+      - name: Create release tag
+        run: |
+          TAG_NAME="${GITHUB_HEAD_REF#release/}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git tag "$TAG_NAME"
+          git push origin "$TAG_NAME"
+      - name: Run unit tests
+        run: make test
+      - name: Validate mission data
+        run: make check-data
+      - name: Build Mission Control page
+        run: make site report
+      - name: Setup Pages
         uses: actions/configure-pages@v5
-      - name: Upload page
-        uses: actions/upload-pages-artifact@v4
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: release/site
+          path: site
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
