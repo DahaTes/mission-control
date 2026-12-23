@@ -30,17 +30,12 @@ jobs:
             artifacts/
             site/
 
-  release-and-deploy:
+  tag:
     needs: verify
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, 'release/')
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -51,6 +46,18 @@ jobs:
           git config user.email "github-actions[bot]@https://github.com"
           git tag "$TAG_NAME"
           git push origin "$TAG_NAME"
+
+  deploy:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, 'release/')
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Download mission report
         uses: actions/download-artifact@v4
         with:
