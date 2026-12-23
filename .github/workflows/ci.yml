@@ -46,8 +46,8 @@ jobs:
       - name: Create release tag
         run: |
           TAG_NAME="${GITHUB_HEAD_REF#release/}"
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
           git tag "$TAG_NAME"
           git push origin "$TAG_NAME"
 
@@ -77,4 +77,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
