@@ -1,4 +1,4 @@
-Pname: Mission Control
+name: Mission Control
 
 on:
   push:
